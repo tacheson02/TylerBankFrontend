@@ -20,7 +20,7 @@ const validateUser = (user) => {
 
     // Validate email
     if (!user.username || !isValidEmail(user.username)) {
-        addError('lastname', 'Email is required / Invalid email format');
+        addError('username', 'Email is required / Invalid email format');
     }
 
     //Validate telephone number

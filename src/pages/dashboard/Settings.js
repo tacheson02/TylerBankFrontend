@@ -1,10 +1,11 @@
 import React from 'react'
+import SectionContainer from "../../components/SectionContainer";
 
 const Settings = () => {
   return (
-    <div>
-      
-    </div>
+    <SectionContainer>
+        Coming soon, page under development
+    </SectionContainer>
   )
 }
 

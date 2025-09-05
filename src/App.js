@@ -3,7 +3,9 @@ import Redirect from "./pages/Redirect";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import Dashboard from "./pages/Dashboard";
-import RegistrationSuccesful from "./pages/RegistrationSuccesful";
+import RegistrationSuccessful from "./pages/RegistrationSuccessful";
+import { Provider } from "react-redux";
+import store from "./app/store";
 
 function App() {
 
@@ -21,17 +23,19 @@ function App() {
       element: <Register />,
     },
     {
-      path: "/dashboard",
+      path: "/dashboard/*",
       element: <Dashboard />,
     },
     {
-      path: "/succesful",
-      element: <RegistrationSuccesful />,
+      path: "/successful",
+      element: <RegistrationSuccessful />,
     }
   ])
   
   return (
-   <RouterProvider router = {routes}></RouterProvider>
+      <Provider store={store}>
+          <RouterProvider router = {routes} />
+      </Provider>
   );
 }
 

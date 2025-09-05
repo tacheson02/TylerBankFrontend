@@ -15,9 +15,6 @@ module.exports = {
       fontFamily: {
         roboto: ['Roboto', 'Arial', 'sans-serif']
       },
-      minWidth: {
-        '500': '500px'
-      },
       width: {
         '500': '500px',
         '300': '300px',

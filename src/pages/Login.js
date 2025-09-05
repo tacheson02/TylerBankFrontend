@@ -1,37 +1,63 @@
-import React, { useState } from 'react'
+import React, {useEffect, useState} from 'react'
 import { FaPiggyBank, FaChevronRight } from 'react-icons/fa'
 import Input from '../components/Input'
+import {useNavigate} from "react-router-dom";
+import {useDispatch, useSelector} from "react-redux";
+import {authenticateUser, fetchUserStatus, resetStatus} from "../features/user/userSlice";
+import {closeSpinner, openSpinner, showSpinner} from "../features/page/pageSlice";
+import Spinner from "../components/Spinner";
 
 const Login = () => {
-  /* Declares user as a state variable with an two properties, username and password that are empty strings by default.
+    /* Declares user as a state variable with an two properties, username and password that are empty strings by default.
     When setUser is called it updates the user object with the new values.
-    (State variable holds data respresenting current condition of application, can change over time as response to user interaction) */
-  const [user, setUser] = useState({
-      username: '',
-      password: '',
-  })
+    (State variable holds data representing current condition of application, can change over time as response to user interaction) */
+    const [user, setUser] = useState({
+        username: '',
+        password: '',
+    })
 
-  /* Runs ever time someone inputs information into an <input> tag
-    Calls the set user to change the information in the target (username/psassword) to the value in <input> that matches */
-  const handleInputChange = (e) => {
-    setUser({...user, [e.target.name]: e.target.value})
-  }
+    const navigate = useNavigate()
+    const dispatch = useDispatch()
+    const status = useSelector(fetchUserStatus)
+    const enableSpinner = useSelector(showSpinner)
 
-  /* Boolean to enable the button if user username & password are longer than 0 */
-  const enableButton = user.username.length > 0 && user.password.length > 0
+    /* Runs every time someone inputs information into an <input> tag
+    Calls the set user to change the information in the target (username/password) to the value in <input> that matches */
+    const handleInputChange = (e) => {
+        setUser({...user, [e.target.name]: e.target.value})
+    }
   
-  /* Placeholder function for login, currently just alerts login successful */
-  const login = () => {
-    alert('Login successful')
-  }
+    // Placeholder function for login, currently just alerts login successful
+    const login = () => {
+        dispatch(openSpinner())
+        dispatch(authenticateUser(user))
+    }
 
-  /* Conditional styling for the button. If login button is disabled apply the second styling, if not then apply the first styling */
-  const disabledStyle = !enableButton ? 'bg-blue-300 hover:bg-blue-300' : 'hover:bg-opacity-90 bg-blue-500'
-  
+    const enableButton = user.username.length > 0 && user.password.length > 0
+    const disabledStyle = !enableButton ? 'bg-blue-300 hover:bg-blue-300' : 'hover:bg-opacity-90 bg-blue-500'
+
+    // useEffect hook to check if login was successful
+    useEffect(() => {
+        if(status === 'SUCCESS') {
+            setTimeout(() => {
+                dispatch(resetStatus())
+                dispatch(closeSpinner())
+                navigate('/dashboard')
+            }, 2000)
+        }
+        if(status === 'FAILED') {
+            setTimeout(() => {
+                alert('Invalid login credentials, please try again')
+                dispatch(resetStatus())
+                dispatch(closeSpinner())
+            }, 2000)
+        }
+    }, [dispatch, navigate, status])
+
   return (
-  <main className='font-roboto flex flex-col w-screen sm:w-full md:w-screen lg:w-screen h-screen justify-center 
-  items-center bg-gradient-to-r from-gray-300 to-white-500 relative'>
-    <section className ='flex flex-col justify-center p-2 w-full gap-8 items-center sm:w-3/5 xl:w-2/5 sm:p-6'>
+  <main className='font-roboto flex flex-col w-screen sm:w-full md:w-screen lg:w-screen h-screen justify-center items-center bg-gradient-to-r from-gray-300 to-white-500 relative'>
+      {enableSpinner && <Spinner />}
+      <section className ='flex flex-col justify-center p-2 w-full gap-8 items-center sm:w-3/5 xl:w-2/5 sm:p-6'>
       <h1 className='text-xl font-bold flex flex-col items-center'>
         <FaPiggyBank size={40}/>
         Tyler Bank
