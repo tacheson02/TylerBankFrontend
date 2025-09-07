@@ -2,24 +2,26 @@ import {createAsyncThunk, createSlice} from "@reduxjs/toolkit";
 import api from "../../api/api";
 import {userSlice} from "../user/userSlice";
 import us from '../../img/us.png';
-import cn from '../../img/us.png';
-import eu from '../../img/us.png';
-import gb from '../../img/us.png';
-import ind from '../../img/us.png';
-import jp from '../../img/us.png';
-import cd from '../../img/us.png';
+import cn from '../../img/cn.png';
+import eu from '../../img/eu.png';
+import gb from '../../img/gb.png';
+import ind from '../../img/ind.png';
+import jp from '../../img/jp.png';
+import cd from '../../img/cd.png';
 
 
 const initialState = {
     accountList: [],
     status: 'IDLE',
+    recipient: [],
+    transactions: [],
 };
 
 const token = sessionStorage.getItem('access_token');
 
 export const createAccount = createAsyncThunk('account/createAccount', async (accountData) => {
     try {
-        const response = await api.post('/accounts', accountData, {Authorization: token})
+        const response = await api.post('/account/create', accountData, {Authorization: token})
         return response.data;
     } catch (error) {
         console.log(`Error occurred ${error.message}`);
@@ -29,10 +31,34 @@ export const createAccount = createAsyncThunk('account/createAccount', async (ac
 export const getAccounts = createAsyncThunk('account/getAccounts', async () => {
     try{
         console.log(`Token: ${token}`)
-        const response = await api.get('/accounts', {Authorization: token})
+        const response = await api.get('/account/list', {Authorization: token})
         return response.data;
     } catch (error) {
         console.log(`Error occurred ${error.message}`);
+    }
+})
+
+export const getRecipient = createAsyncThunk('account/fetchAccountHolder', async (details) => {
+    try{
+        console.log(details)
+        const {data, error} = await api.post(`/account/find`, details, {Authorization: token})
+        if (error) throw error;
+        console.log(data)
+        return data;
+    } catch (error) {
+        throw new Error(error.message)
+    }
+})
+
+export const transferFunds = createAsyncThunk('account/transferFunds', async (details) => {
+    try{
+        console.log(`Transfer details: ${JSON.stringify(details)}`)
+        const {data, error} = await api.post(`/account/transfer`, details, {Authorization: token})
+        if (error) throw error;
+        console.log(data)
+        return data;
+    } catch (error) {
+        throw new Error(error.message)
     }
 })
 
@@ -41,9 +67,10 @@ const accountSlice = createSlice({
     initialState,
     reducers: {
         resetAccountState: (state) => {
-            state.account = null;
             state.status = 'IDLE';
-            state.error = null;
+        },
+        resetRecipient: (state) => {
+            state.recipient = null;
         }
     },
     extraReducers: (builder) => {
@@ -80,12 +107,37 @@ const accountSlice = createSlice({
             state.status = 'FAILED';
             state.error = action.payload;
         })
+        builder.addCase(getRecipient.pending, (state) => {
+            state.status = 'PENDING';
+        })
+        builder.addCase(getRecipient.fulfilled, (state, action) => {
+            state.status = 'SUCCESS';
+            console.log(`Current state: ${state.status}`)
+            state.recipient = action.payload;
+        })
+        builder.addCase(getRecipient.rejected, (state, action) => {
+            state.status = 'FAILED';
+            console.log('Account holder search failed:', action.error)
+        })
+        builder.addCase(transferFunds.pending, (state) => {
+            state.status = 'PENDING';
+        })
+        builder.addCase(transferFunds.fulfilled, (state, action) => {
+            state.status = 'SUCCESS';
+            console.log(`Current state: ${state.status}`)
+            state.transactions.push(action.payload);
+        })
+        builder.addCase(transferFunds.rejected, (state, action) => {
+            state.status = 'FAILED';
+            state.error = action.payload;
+        })
     }
 });
 
-export const { resetAccountState } = accountSlice.actions;
+export const { resetAccountState, resetRecipient } = accountSlice.actions;
 
 export const fetchAccountList = (state) => state.account.accountList;
 export const fetchAccountStatus = (state) => state.account.status;
+export const fetchRecipient = (state) => state.account.recipient;
 
 export default accountSlice.reducer;
