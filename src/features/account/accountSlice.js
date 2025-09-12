@@ -15,6 +15,7 @@ const initialState = {
     status: 'IDLE',
     recipient: [],
     transactions: [],
+    rates: null,
 };
 
 const token = sessionStorage.getItem('access_token');
@@ -54,6 +55,28 @@ export const transferFunds = createAsyncThunk('account/transferFunds', async (de
     try{
         console.log(`Transfer details: ${JSON.stringify(details)}`)
         const {data, error} = await api.post(`/account/transfer`, details, {Authorization: token})
+        if (error) throw error;
+        console.log(data)
+        return data;
+    } catch (error) {
+        throw new Error(error.message)
+    }
+})
+
+export const convertCurrency = createAsyncThunk('account/convertCurrency', async (details) => {
+    try{
+        console.log(`Conversion details: ${JSON.stringify(details)}`)
+        const {data, error} = await api.post(`/account/convert`, details, {Authorization: token})
+        if (error) throw error;
+        return data;
+    } catch (error) {
+        throw new Error(error.message)
+    }
+})
+
+export const getExchangeRate = createAsyncThunk('account/getExchangeRates', async () => {
+    try{
+        const {data, error} = await api.get(`/account/rates`, {Authorization: token})
         if (error) throw error;
         console.log(data)
         return data;
@@ -131,6 +154,30 @@ const accountSlice = createSlice({
             state.status = 'FAILED';
             state.error = action.payload;
         })
+        builder.addCase(convertCurrency.pending, (state) => {
+            state.status = 'PENDING';
+        })
+        builder.addCase(convertCurrency.fulfilled, (state, action) => {
+            state.status = 'SUCCESS';
+            console.log(`Transaction details: ${JSON.stringify(action.payload)}`)
+            state.transactions.push(action.payload);
+        })
+        builder.addCase(convertCurrency.rejected, (state, action) => {
+            state.status = 'FAILED';
+            state.error = action.payload;
+        })
+        builder.addCase(getExchangeRate.pending, (state) => {
+            state.status = 'PENDING';
+        })
+        builder.addCase(getExchangeRate.fulfilled, (state, action) => {
+            state.status = 'SUCCESS';
+            console.log(`Exchange rates: ${JSON.stringify(action.payload)}`)
+            state.rates = action.payload;
+        })
+        builder.addCase(getExchangeRate.rejected, (state, action) => {
+            state.status = 'FAILED';
+            console.log('Exchange rate could not be found:', action.error)
+        })
     }
 });
 
@@ -139,5 +186,6 @@ export const { resetAccountState, resetRecipient } = accountSlice.actions;
 export const fetchAccountList = (state) => state.account.accountList;
 export const fetchAccountStatus = (state) => state.account.status;
 export const fetchRecipient = (state) => state.account.recipient;
+export const fetchRates = (state) => state.account.rates;
 
 export default accountSlice.reducer;
